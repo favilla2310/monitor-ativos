@@ -9,7 +9,7 @@ API_KEY = os.environ.get("WHATSAPP_APIKEY")
 ATIVOS = {
     "S&P 500 Fut (CME)": "ES=F",
     "SOJA Fut (CME)": "ZS=F",
-    "Nasdaq Composite": "^IXIC",
+    "MILHO FUT CME": "ZC=F",
     "Petróleo WTI (CME)": "CL=F",
     "Ouro Fut (CME)": "GC=F",
     "Dólar / Real (Forex)": "BRL=X",
