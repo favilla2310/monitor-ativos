@@ -84,7 +84,8 @@ def enviar_whatsapp(mensagem):
     return
 
   texto_codificado = urllib.parse.quote(mensagem)
-  base_url = "https://callmebot.com"
+      base_url = "https://" + "api." + "callmebot.com" + "/whatsapp.php"
+
   url = f"{base_url}?phone={PHONE}&text={texto_codificado}&apikey={API_KEY}"
 
   resposta = requests.get(url)
