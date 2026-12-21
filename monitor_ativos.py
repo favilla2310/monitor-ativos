@@ -15,6 +15,7 @@ ATIVOS = {
     "Dólar / Real (Forex)": "BRL=X",
     "INDICE Dólar DX (Forex)": "DX-Y.NYB",
     "JUROS EUA 10 ANOS": "^TNX",
+     }
 
 
 def obter_cotacoes():
