@@ -1,0 +1,29 @@
+name: Monitoramento CME Forex Nasdaq
+
+on:
+  schedule:
+    # Roda no minuto 05 de cada hora, de segunda (1) a sexta (5)
+    - cron: '5 * * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  monitorar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar bibliotecas
+        run: pip install yfinance requests
+
+      - name: Executar monitoramento
+        env:
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          WHATSAPP_APIKEY: ${{ secrets.WHATSAPP_APIKEY }}
+        run: python monitor_ativos.py
