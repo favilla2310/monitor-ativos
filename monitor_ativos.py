@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 import urllib.parse
 import requests
@@ -6,16 +7,54 @@ import yfinance as yf
 PHONE = os.environ.get("WHATSAPP_PHONE")
 API_KEY = os.environ.get("WHATSAPP_APIKEY")
 
+# 1. Lista para o resumo padrão de hora em hora
 ATIVOS = {
+    "Soja Mai/27 (CME)": "ZSK27.CBT",
     "S&P 500 Fut (CME)": "ES=F",
-    "SOJA Fut (CME)": "ZS=F",
-    "MILHO FUT CME": "ZC=F",
+    "Nasdaq 100 Fut (CME)": "NQ=F",
+    "Nasdaq Composite": "^IXIC",
     "Petróleo WTI (CME)": "CL=F",
     "Ouro Fut (CME)": "GC=F",
     "Dólar / Real (Forex)": "BRL=X",
-    "INDICE Dólar DX (Forex)": "DX-Y.NYB",
-    "JUROS EUA 10 ANOS": "^TNX",
-     }
+    "Euro / Dólar (Forex)": "EURUSD=X",
+    "Juros EUA 10 Anos (CBOE)": "^TNX",
+}
+
+# 2. Alvo da Soja Maio/2027 em 1289 com margem de +-0.25% (1285.78 a 1292.22)
+ALVOS = {
+    "ZSK27.CBT": {
+        "nome": "Soja Mai/27 (ZSK2027)",
+        "alvo": 1289.0,
+        "margem_pct": 0.25,
+    },
+}
+
+
+def verificar_alvos():
+  alertas = []
+
+  for ticker, regra in ALVOS.items():
+    try:
+      hist = yf.Ticker(ticker).history(period="1d")
+      if hist.empty:
+        continue
+
+      preco = hist["Close"].iloc[-1]
+      nome = regra["nome"]
+      alvo = regra["alvo"]
+      margem = regra.get("margem_pct", 0.25)
+      distancia_pct = abs((preco - alvo) / alvo) * 100
+
+      if distancia_pct <= margem:
+        alertas.append(
+            f"🚨 *ALVO ATINGIDO - {nome}*\n"
+            f"Preço atual: *{preco:,.2f}* (Alvo: {alvo:,.2f} | Distância:"
+            f" {distancia_pct:.2f}%)"
+        )
+    except Exception:
+      pass
+
+  return alertas
 
 
 def obter_cotacoes():
@@ -23,22 +62,16 @@ def obter_cotacoes():
 
   for nome, ticker in ATIVOS.items():
     try:
-      ativo = yf.Ticker(ticker)
-      hist = ativo.history(period="2d")
-
+      hist = yf.Ticker(ticker).history(period="2d")
       if len(hist) >= 2:
-        fechamento_anterior = hist["Close"].iloc[-2]
-        preco_atual = hist["Close"].iloc[-1]
-        variacao = (
-            (preco_atual - fechamento_anterior) / fechamento_anterior
-        ) * 100
-        sinal = "🟢 +" if variacao >= 0 else "🔴 "
-        linhas.append(
-            f"*{nome}*: {preco_atual:,.2f} ({sinal}{variacao:.2f}%)"
-        )
+        anterior = hist["Close"].iloc[-2]
+        atual = hist["Close"].iloc[-1]
+        var = ((atual - anterior) / anterior) * 100
+        sinal = "🟢 +" if var >= 0 else "🔴 "
+        linhas.append(f"*{nome}*: {atual:,.2f} ({sinal}{var:.2f}%)")
       elif len(hist) == 1:
-        preco_atual = hist["Close"].iloc[-1]
-        linhas.append(f"*{nome}*: {preco_atual:,.2f}")
+        atual = hist["Close"].iloc[-1]
+        linhas.append(f"*{nome}*: {atual:,.2f}")
     except Exception:
       linhas.append(f"*{nome}*: Erro ao buscar")
 
@@ -51,7 +84,7 @@ def enviar_whatsapp(mensagem):
     return
 
   texto_codificado = urllib.parse.quote(mensagem)
-  base_url = "https://api.callmebot.com/whatsapp.php"
+  base_url = "https://callmebot.com"
   url = f"{base_url}?phone={PHONE}&text={texto_codificado}&apikey={API_KEY}"
 
   resposta = requests.get(url)
@@ -59,6 +92,22 @@ def enviar_whatsapp(mensagem):
 
 
 if __name__ == "__main__":
-  relatorio = obter_cotacoes()
-  print(relatorio)
-  enviar_whatsapp(relatorio)
+  alertas_disparados = verificar_alvos()
+  minuto_atual = datetime.now().minute
+  evento_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+
+  # Envia o resumo completo apenas na primeira checagem da hora (minuto < 15) ou no teste manual
+  enviar_resumo = (minuto_atual < 15) or evento_manual
+
+  if alertas_disparados and enviar_resumo:
+    resumo = obter_cotacoes()
+    mensagem_final = "\n\n".join(alertas_disparados) + "\n\n---\n\n" + resumo
+    enviar_whatsapp(mensagem_final)
+  elif alertas_disparados:
+    mensagem_final = "\n\n".join(alertas_disparados)
+    enviar_whatsapp(mensagem_final)
+  elif enviar_resumo:
+    resumo = obter_cotacoes()
+    enviar_whatsapp(resumo)
+  else:
+    print("Checagem de 15 min: Soja fora da faixa de 1289 (+-0.25%). Silencioso.")
