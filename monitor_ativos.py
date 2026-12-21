@@ -13,8 +13,8 @@ ATIVOS = {
     "Petróleo WTI (CME)": "CL=F",
     "Ouro Fut (CME)": "GC=F",
     "Dólar / Real (Forex)": "BRL=X",
-    "Euro / Dólar (Forex)": "EURUSD=X",
-}
+    "INDICE Dólar DX (Forex)": "DX-Y.NYB",
+    "JUROS EUA 10 ANOS": "^TNX",
 
 
 def obter_cotacoes():
