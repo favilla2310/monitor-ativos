@@ -16,7 +16,7 @@ ATIVOS = {
     "Petróleo WTI (CME)": "CL=F",
     "Ouro Fut (CME)": "GC=F",
     "Dólar / Real (Forex)": "BRL=X",
-    "Euro / Dólar (Forex)": "EURUSD=X",
+    "Indice Dólar DX (Forex)": "DX-Y.NYB",
     "Juros EUA 10 Anos (CBOE)": "^TNX",
 }
 
