@@ -1,9 +1,9 @@
 name: Monitoramento CME Forex Nasdaq
 
 on:
-  schedule:
-    # Roda no minuto 05 de cada hora, de segunda (1) a sexta (5)
-    - cron: '5 * * * 1-5'
+ schedule:
+    # Roda a cada 15 minutos, de segunda (1) a sexta (5)
+    - cron: '*/15 * * * 1-5'
   workflow_dispatch:
 
 jobs:
