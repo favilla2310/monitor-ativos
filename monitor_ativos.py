@@ -20,12 +20,11 @@ ATIVOS = {
     "Juros EUA 10 Anos (CBOE)": "^TNX",
 }
 
-# 2. Alvo da Soja Maio/2027 em 1289 com margem de +-0.25% (1285.78 a 1292.22)
+# 2. Alvo exato da Soja Maio/2027 em 1294.0 (sem margem de variação)
 ALVOS = {
     "ZSK27.CBT": {
         "nome": "Soja Mai/27 (ZSK2027)",
-        "alvo": 1289.0,
-        "margem_pct": 0.25,
+        "alvo": 1294.0,
     },
 }
 
@@ -42,19 +41,17 @@ def verificar_alvos():
       preco = hist["Close"].iloc[-1]
       nome = regra["nome"]
       alvo = regra["alvo"]
-      margem = regra.get("margem_pct", 0.25)
-      distancia_pct = abs((preco - alvo) / alvo) * 100
 
-      if distancia_pct <= margem:
+      if preco <= alvo:
         alertas.append(
             f"🚨 *ALVO ATINGIDO - {nome}*\n"
-            f"Preço atual: *{preco:,.2f}* (Alvo: {alvo:,.2f} | Distância:"
-            f" {distancia_pct:.2f}%)"
+            f"Preço atual: *{preco:,.2f}* (Alvo definido: {alvo:,.2f})"
         )
     except Exception:
       pass
 
   return alertas
+
 
 
 def obter_cotacoes():
