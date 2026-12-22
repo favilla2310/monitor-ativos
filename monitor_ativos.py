@@ -1,38 +1,5 @@
-def verificar_alvos():
-  alertas = []
-  arquivo_controle = "ultimo_alerta.txt"
-  ja_disparado = ""
-
-  if os.path.exists(arquivo_controle):
-    with open(arquivo_controle, "r") as f:
-      ja_disparado = f.read().strip()
-
-  for ticker, regra in ALVOS.items():
-    try:
-      hist = yf.Ticker(ticker).history(period="1d")
-      if hist.empty:
-        continue
-
-      preco = hist["Close"].iloc[-1]
-      nome = regra["nome"]
-      alvo = regra["alvo"]
-      chave_alerta = f"{ticker}:{alvo}"
-
-      if preco <= alvo:
-        if ja_disparado != chave_alerta:
-          alertas.append(
-              f"🚨 *ALVO ATINGIDO (AVISO ÚNICO) - {nome}*\n"
-              f"Preço atual: *{preco:,.2f}* (Alvo definido: {alvo:,.2f})"
-          )
-          with open(arquivo_controle, "w") as f:
-            f.write(chave_alerta)
-        else:
-          print(f"Alvo {alvo} já disparado anteriormente. Silencioso.")
-    except Exception:
-      pass
-
-  return alertas
 from datetime import datetime
+import json
 import os
 import urllib.parse
 import requests
@@ -40,6 +7,7 @@ import yfinance as yf
 
 PHONE = os.environ.get("WHATSAPP_PHONE")
 API_KEY = os.environ.get("WHATSAPP_APIKEY")
+ARQUIVO_ESTADO = "estado_alertas.json"
 
 # 1. Lista para o resumo padrão de hora em hora
 ATIVOS = {
@@ -54,7 +22,7 @@ ATIVOS = {
     "Juros EUA 10 Anos (CBOE)": "^TNX",
 }
 
-# 2. Alvo exato da Soja Maio/2027 em 1294.0 (sem margem de variação)
+# 2. Alvo exato da Soja Maio/2027 em 1294.0 (disparo único)
 ALVOS = {
     "ZSK27.CBT": {
         "nome": "Soja Mai/27 (ZSK2027)",
@@ -63,8 +31,25 @@ ALVOS = {
 }
 
 
+def carregar_estado():
+  if os.path.exists(ARQUIVO_ESTADO):
+    try:
+      with open(ARQUIVO_ESTADO, "r", encoding="utf-8") as f:
+        return json.load(f)
+    except Exception:
+      return {}
+  return {}
+
+
+def salvar_estado(estado):
+  with open(ARQUIVO_ESTADO, "w", encoding="utf-8") as f:
+    json.dump(estado, f, indent=2)
+
+
 def verificar_alvos():
   alertas = []
+  estado = carregar_estado()
+  estado_alterado = False
 
   for ticker, regra in ALVOS.items():
     try:
@@ -75,17 +60,26 @@ def verificar_alvos():
       preco = hist["Close"].iloc[-1]
       nome = regra["nome"]
       alvo = regra["alvo"]
+      chave_alerta = f"{ticker}_{alvo}"
+      ja_avisado = estado.get(chave_alerta, False)
 
       if preco <= alvo:
-        alertas.append(
-            f"🚨 *ALVO ATINGIDO - {nome}*\n"
-            f"Preço atual: *{preco:,.2f}* (Alvo definido: {alvo:,.2f})"
-        )
+        if not ja_avisado:
+          alertas.append(
+              f"🚨 *ALVO ATINGIDO (AVISO ÚNICO) - {nome}*\n"
+              f"Preço atual: *{preco:,.2f}* (Alvo definido: {alvo:,.2f})"
+          )
+          estado[chave_alerta] = True
+          estado_alterado = True
+        else:
+          print(f"Alvo {alvo} já disparado anteriormente. Silencioso.")
     except Exception:
       pass
 
-  return alertas
+  if estado_alterado or not os.path.exists(ARQUIVO_ESTADO):
+    salvar_estado(estado)
 
+  return alertas
 
 
 def obter_cotacoes():
@@ -142,4 +136,4 @@ if __name__ == "__main__":
     resumo = obter_cotacoes()
     enviar_whatsapp(resumo)
   else:
-    print("Checagem de 15 min: Soja fora da faixa de 1289 (+-0.25%). Silencioso.")
+    print("Checagem de 15 min: Sem novos alertas para disparar. Silencioso.")
