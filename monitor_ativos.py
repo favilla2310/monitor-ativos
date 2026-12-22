@@ -1,3 +1,37 @@
+def verificar_alvos():
+  alertas = []
+  arquivo_controle = "ultimo_alerta.txt"
+  ja_disparado = ""
+
+  if os.path.exists(arquivo_controle):
+    with open(arquivo_controle, "r") as f:
+      ja_disparado = f.read().strip()
+
+  for ticker, regra in ALVOS.items():
+    try:
+      hist = yf.Ticker(ticker).history(period="1d")
+      if hist.empty:
+        continue
+
+      preco = hist["Close"].iloc[-1]
+      nome = regra["nome"]
+      alvo = regra["alvo"]
+      chave_alerta = f"{ticker}:{alvo}"
+
+      if preco <= alvo:
+        if ja_disparado != chave_alerta:
+          alertas.append(
+              f"🚨 *ALVO ATINGIDO (AVISO ÚNICO) - {nome}*\n"
+              f"Preço atual: *{preco:,.2f}* (Alvo definido: {alvo:,.2f})"
+          )
+          with open(arquivo_controle, "w") as f:
+            f.write(chave_alerta)
+        else:
+          print(f"Alvo {alvo} já disparado anteriormente. Silencioso.")
+    except Exception:
+      pass
+
+  return alertas
 from datetime import datetime
 import os
 import urllib.parse
