@@ -66,7 +66,7 @@ def verificar_alvos():
       hist = yf.Ticker(ticker).history(period="1d", interval="1m")
 
       if not hist.empty:
-        ultimos_candles = hist.tail(20)
+        ultimos_candles = hist.tail(30)
         minima_recente = ultimos_candles["Low"].min()
         maxima_recente = ultimos_candles["High"].max()
         preco_atual = ultimos_candles["Close"].iloc[-1]
