@@ -22,13 +22,21 @@ ATIVOS = {
     "Juros EUA 10 Anos (CBOE)": "^TNX",
 }
 
-# 2. Alvo exato da Soja Maio/2027 em 1294.0 (disparo único)
-ALVOS = {
-    "ZSK27.CBT": {
-        "nome": "Soja Mai/27 (ZSK2027)",
+# 2. Alvos da Soja Maio/2027 (ZSK27.CBT) - disparo único independente por alvo
+ALVOS = [
+    {
+        "ticker": "ZSK27.CBT",
+        "nome": "Soja Mai/27 (ZSK2027) - Queda",
         "alvo": 1294.0,
+        "direcao": "abaixo",  # dispara quando preco <= 1294.0
     },
-}
+    {
+        "ticker": "ZSK27.CBT",
+        "nome": "Soja Mai/27 (ZSK2027) - Alta",
+        "alvo": 1304.0,
+        "direcao": "acima",   # dispara quando preco >= 1304.0
+    },
+]
 
 
 def carregar_estado():
@@ -51,8 +59,9 @@ def verificar_alvos():
   estado = carregar_estado()
   estado_alterado = False
 
-  for ticker, regra in ALVOS.items():
+  for regra in ALVOS:
     try:
+      ticker = regra["ticker"]
       hist = yf.Ticker(ticker).history(period="1d")
       if hist.empty:
         continue
@@ -60,10 +69,13 @@ def verificar_alvos():
       preco = hist["Close"].iloc[-1]
       nome = regra["nome"]
       alvo = regra["alvo"]
-      chave_alerta = f"{ticker}_{alvo}"
+      direcao = regra["direcao"]
+      chave_alerta = f"{ticker}_{direcao}_{alvo}"
       ja_avisado = estado.get(chave_alerta, False)
 
-      if preco <= alvo:
+      atingiu = (preco <= alvo) if direcao == "abaixo" else (preco >= alvo)
+
+      if atingiu:
         if not ja_avisado:
           alertas.append(
               f"🚨 *ALVO ATINGIDO (AVISO ÚNICO) - {nome}*\n"
@@ -72,7 +84,7 @@ def verificar_alvos():
           estado[chave_alerta] = True
           estado_alterado = True
         else:
-          print(f"Alvo {alvo} já disparado anteriormente. Silencioso.")
+          print(f"Alvo {direcao} {alvo} já disparado anteriormente. Silencioso.")
     except Exception:
       pass
 
