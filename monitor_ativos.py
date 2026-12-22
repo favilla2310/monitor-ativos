@@ -28,13 +28,13 @@ ALVOS = [
         "ticker": "ZSK27.CBT",
         "nome": "Soja Mai/27 (ZSK2027) - Queda",
         "alvo": 1294.0,
-        "direcao": "abaixo",  # dispara quando preco <= 1294.0
+        "direcao": "abaixo",  # dispara quando mínima <= 1294.0
     },
     {
         "ticker": "ZSK27.CBT",
         "nome": "Soja Mai/27 (ZSK2027) - Alta",
         "alvo": 1304.0,
-        "direcao": "acima",   # dispara quando preco >= 1304.0
+        "direcao": "acima",   # dispara quando máxima >= 1304.0
     },
 ]
 
@@ -62,24 +62,37 @@ def verificar_alvos():
   for regra in ALVOS:
     try:
       ticker = regra["ticker"]
-      hist = yf.Ticker(ticker).history(period="1d")
-      if hist.empty:
-        continue
+      # Busca velas de 1 minuto do dia para capturar mínimas e máximas recentes
+      hist = yf.Ticker(ticker).history(period="1d", interval="1m")
 
-      preco = hist["Close"].iloc[-1]
+      if not hist.empty:
+        ultimos_candles = hist.tail(20)
+        minima_recente = ultimos_candles["Low"].min()
+        maxima_recente = ultimos_candles["High"].max()
+        preco_atual = ultimos_candles["Close"].iloc[-1]
+      else:
+        # Plano B caso o feed intradiário esteja vazio na pausa do pregão
+        hist_dia = yf.Ticker(ticker).history(period="1d")
+        if hist_dia.empty:
+          continue
+        minima_recente = hist_dia["Close"].iloc[-1]
+        maxima_recente = hist_dia["Close"].iloc[-1]
+        preco_atual = hist_dia["Close"].iloc[-1]
+
       nome = regra["nome"]
       alvo = regra["alvo"]
       direcao = regra["direcao"]
       chave_alerta = f"{ticker}_{direcao}_{alvo}"
       ja_avisado = estado.get(chave_alerta, False)
 
-      atingiu = (preco <= alvo) if direcao == "abaixo" else (preco >= alvo)
+      atingiu = (minima_recente <= alvo) if direcao == "abaixo" else (maxima_recente >= alvo)
+      preco_tocou = minima_recente if direcao == "abaixo" else maxima_recente
 
       if atingiu:
         if not ja_avisado:
           alertas.append(
               f"🚨 *ALVO ATINGIDO (AVISO ÚNICO) - {nome}*\n"
-              f"Preço atual: *{preco:,.2f}* (Alvo definido: {alvo:,.2f})"
+              f"Extremo atingido: *{preco_tocou:,.2f}* | Atual: *{preco_atual:,.2f}* (Alvo: {alvo:,.2f})"
           )
           estado[chave_alerta] = True
           estado_alterado = True
