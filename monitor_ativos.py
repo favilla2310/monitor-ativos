@@ -27,8 +27,8 @@ ALVOS = [
     {
         "ticker": "ZSK27.CBT",
         "nome": "Soja Mai/27 (ZSK2027) - Queda",
-        "alvo": 1294.0,
-        "direcao": "abaixo",  # dispara quando mínima <= 1294.0
+        "alvo": 1276.0,
+        "direcao": "aCIMA",  # dispara quando mínima >= 1276.0
     },
     {
         "ticker": "ZSK27.CBT",
